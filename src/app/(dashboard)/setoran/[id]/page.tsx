@@ -32,6 +32,7 @@ interface SetoranDetail {
   status_edit: number | null;
   longitude: string | null;
   latitude: string | null;
+  melebihiBatas?: boolean;
 }
 
 interface SetoranDetailResponse {
@@ -120,7 +121,16 @@ export default function SetoranDetailPage({
     { label: "Nomor Rekening", value: data?.nomor_rekening },
     {
       label: "Nominal",
-      value: data?.nominal != null ? formatRupiah(data.nominal) : null,
+      value: (
+        <span className="inline-flex items-center gap-2">
+          {data?.nominal != null ? formatRupiah(data.nominal) : null}
+          {data?.melebihiBatas ? (
+            <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+              Melebihi batas
+            </span>
+          ) : null}
+        </span>
+      ),
     },
     { label: "BMT ID", value: data?.bmt_id },
     { label: "User ID", value: data?.user_id },

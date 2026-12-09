@@ -34,6 +34,7 @@ const bmtSchema = z.object({
   db_database: z.string().optional(),
   db_username: z.string().optional(),
   db_password: z.string().optional(),
+  setoran_maksimal: z.string().optional(),
 });
 
 type BmtForm = z.infer<typeof bmtSchema>;
@@ -49,6 +50,7 @@ interface BmtItem {
   db_database: string | null;
   db_username: string | null;
   db_password: string | null;
+  setoranMaksimal: number | null;
 }
 
 interface BmtDetailResponse {
@@ -86,6 +88,8 @@ export default function BmtEditPage({
           db_database: "",
           db_username: "",
           db_password: "",
+          setoran_maksimal:
+            item.setoranMaksimal != null ? String(item.setoranMaksimal) : "",
         });
       } catch {
         toast.error("Gagal memuat data BMT");
@@ -119,6 +123,19 @@ export default function BmtEditPage({
       if (!payload.db_database) delete payload.db_database;
       if (!payload.db_username) delete payload.db_username;
       if (!payload.db_password) delete payload.db_password;
+      // Batas setoran: kosong/0 = tanpa batas (kirim null untuk menghapus)
+      const rawMax = String(form.setoran_maksimal ?? "").trim();
+      if (rawMax === "") {
+        payload.setoran_maksimal = null;
+      } else {
+        const parsed = Number(rawMax);
+        if (!Number.isFinite(parsed) || parsed < 0) {
+          setErrors({ setoran_maksimal: "Nominal harus angka ≥ 0" });
+          setSubmitting(false);
+          return;
+        }
+        payload.setoran_maksimal = Math.round(parsed);
+      }
       await apiPut(`/api/admin/bmt/${id}`, payload);
       toast.success("BMT berhasil diperbarui");
       router.push(`/bmt/${id}`);
@@ -267,6 +284,54 @@ export default function BmtEditPage({
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
+
+      {/* Batas Setoran */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Batas Setoran</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="setoran_maksimal">
+                Nominal maksimal per setoran (Rp)
+              </Label>
+              <Input
+                id="setoran_maksimal"
+                type="number"
+                min={0}
+                value={form.setoran_maksimal ?? ""}
+                onChange={(e) => handleChange("setoran_maksimal", e.target.value)}
+                placeholder="Kosongkan jika tanpa batas"
+              />
+              <p className="text-xs text-muted-foreground">
+                Kosongkan atau 0 = tanpa batas
+              </p>
+              {errors.setoran_maksimal ? (
+                <p className="text-xs font-medium text-destructive">
+                  {errors.setoran_maksimal}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-2">
+              <Label>Pratinjau dampak</Label>
+              <p className="text-sm text-muted-foreground">
+                {(() => {
+                  const parsed = Number(String(form.setoran_maksimal ?? "").trim());
+                  if (
+                    String(form.setoran_maksimal ?? "").trim() === "" ||
+                    !Number.isFinite(parsed) ||
+                    parsed <= 0
+                  ) {
+                    return "Tanpa batas — petugas dapat menyimpan setoran dengan nominal berapa pun.";
+                  }
+                  return `Petugas tidak bisa menyimpan setoran lebih dari Rp ${parsed.toLocaleString("id-ID")} di aplikasi.`;
+                })()}
+              </p>
+            </div>
+          </div>
         </CardContent>
       </Card>
 

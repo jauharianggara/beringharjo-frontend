@@ -48,6 +48,7 @@ interface SetoranItem {
   status_edit?: number;
   longitude?: string;
   latitude?: string;
+  melebihiBatas?: boolean;
 }
 
 interface SetoranListResponse {
@@ -341,7 +342,14 @@ function SetoranListContent() {
                     <TableCell>{item.nama_nasabah ?? "-"}</TableCell>
                     <TableCell>{item.bmt_id ?? "-"}</TableCell>
                     <TableCell className="text-right">
-                      {formatRupiah(Number(item.nominal ?? 0))}
+                      <div className="flex items-center justify-end gap-2">
+                        {item.melebihiBatas ? (
+                          <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+                            Melebihi batas
+                          </span>
+                        ) : null}
+                        {formatRupiah(Number(item.nominal ?? 0))}
+                      </div>
                     </TableCell>
                     <TableCell>
                       {item.tanggal

@@ -27,6 +27,7 @@ interface BmtItem {
   db_database: string | null;
   db_username: string | null;
   db_password: string | null;
+  setoranMaksimal: number | null;
 }
 
 interface BmtDetailResponse {
@@ -115,6 +116,13 @@ export default function BmtDetailPage({
           {data.status === 1 ? "Aktif" : "Nonaktif"}
         </span>
       ) : null,
+    },
+    {
+      label: "Batas Setoran",
+      value:
+        data?.setoranMaksimal != null && data.setoranMaksimal > 0
+          ? `Rp ${data.setoranMaksimal.toLocaleString("id-ID")}`
+          : "Tanpa batas",
     },
   ];
 
