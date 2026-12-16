@@ -105,7 +105,12 @@ export default function PetugasEditPage({
     async function fetchBmt() {
       try {
         const res = await apiGet<BmtListResponse>("/api/admin/bmt?per_page=100");
-        setBmtOptions(res.items ?? []);
+        const items = res.items ?? [];
+        setBmtOptions(items);
+        // Auto-select kalau hanya satu BMT dan belum terisi dari data petugas
+        if (items.length === 1) {
+          setBmtId((prev) => prev || String(items[0].id));
+        }
       } catch {
         toast.error("Gagal memuat daftar BMT");
       } finally {

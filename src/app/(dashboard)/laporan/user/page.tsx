@@ -78,7 +78,14 @@ function LaporanUserContent() {
     async function fetchBmt() {
       try {
         const res = await apiGet<BmtListResponse>("/api/admin/bmt?per_page=100");
-        setBmtOptions(res.items ?? []);
+        const items = res.items ?? [];
+        setBmtOptions(items);
+        // Auto-select filter: kalau hanya satu BMT dan URL belum memilikinya
+        if (items.length === 1 && !new URLSearchParams(window.location.search).get("bmt_id")) {
+          const p = new URLSearchParams(window.location.search);
+          p.set("bmt_id", String(items[0].id));
+          router.replace(`/laporan/user?${p.toString()}`);
+        }
       } catch {
         // silently fail
       }

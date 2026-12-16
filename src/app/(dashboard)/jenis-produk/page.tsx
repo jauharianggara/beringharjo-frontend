@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -98,6 +98,8 @@ function JenisProdukContent() {
     nama_produk: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Id BMT tunggal (dari fetchBmt) — default form create
+  const singleBmtId = useRef<string>("");
 
   // Delete dialog
   const [deleteTarget, setDeleteTarget] = useState<JenisProdukItem | null>(null);
@@ -110,7 +112,12 @@ function JenisProdukContent() {
     async function fetchBmt() {
       try {
         const res = await apiGet<BmtListResponse>("/api/admin/bmt?per_page=100");
-        setBmtOptions(res.items ?? []);
+        const items = res.items ?? [];
+        setBmtOptions(items);
+        // Simpan id BMT tunggal utk default form create (deploy ini satu BMT: Beringharjo)
+        if (items.length === 1) {
+          singleBmtId.current = String(items[0].id);
+        }
       } catch {
         // silent
       }
@@ -145,7 +152,11 @@ function JenisProdukContent() {
   /* Open create dialog */
   function openCreate() {
     setEditTarget(null);
-    setForm({ id_bmt: 0, id_produk: "", nama_produk: "" });
+    setForm({
+      id_bmt: singleBmtId.current ? Number(singleBmtId.current) : 0,
+      id_produk: "",
+      nama_produk: "",
+    });
     setErrors({});
     setFormOpen(true);
   }

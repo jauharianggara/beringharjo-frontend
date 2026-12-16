@@ -91,7 +91,12 @@ export default function PetugasCreatePage() {
     async function fetchBmt() {
       try {
         const res = await apiGet<BmtListResponse>("/api/admin/bmt?per_page=100");
-        setBmtOptions(res.items ?? []);
+        const items = res.items ?? [];
+        setBmtOptions(items);
+        // Auto-select: kalau hanya ada satu BMT, isi langsung (deploy ini satu BMT: Beringharjo)
+        if (items.length === 1) {
+          setForm((prev) => ({ ...prev, bmt_id: prev.bmt_id || items[0].id }));
+        }
       } catch {
         toast.error("Gagal memuat daftar BMT");
       } finally {
