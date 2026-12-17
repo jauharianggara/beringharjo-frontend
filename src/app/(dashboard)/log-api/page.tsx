@@ -182,7 +182,7 @@ export default function LogApiPage() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground">Status</label>
-            <Select value={statusClass} onValueChange={setStatusClass}>
+            <Select value={statusClass} onValueChange={(v) => setStatusClass(v ?? "all")}>
               <SelectTrigger className="w-[110px]">
                 <SelectValue />
               </SelectTrigger>
