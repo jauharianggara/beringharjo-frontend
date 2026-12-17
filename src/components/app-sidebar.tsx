@@ -17,6 +17,7 @@ import {
   UserCog,
   Shield,
   Activity,
+  ScrollText,
 } from "lucide-react";
 
 import {
@@ -50,6 +51,7 @@ const laporanNav = [
 const pengaturanNav = [
   { label: "Pengguna", icon: UserCog, href: "/pengaturan/users" },
   { label: "Role & Permission", icon: Shield, href: "/pengaturan/roles" },
+  { label: "Log API Server", icon: ScrollText, href: "/log-api" },
   { label: "System Status", icon: Activity, href: "/pengaturan/system" },
 ];
 
