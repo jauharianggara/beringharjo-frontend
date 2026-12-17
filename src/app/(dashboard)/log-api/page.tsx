@@ -1,19 +1,8 @@
 "use client";
 
-import { Fragment, useCallback, useEffect, useState } from "react";
-function prettyBody(s: string): string {
-  const t = s.trim();
-  if (!t.startsWith("{") && !t.startsWith("[")) return s;
-  try {
-    return JSON.stringify(JSON.parse(t), null, 2);
-  } catch {
-    return s;
-  }
-}
-
-const TRUNCATION_MARKER = "[TRUNCATED";
-
-import { Activity, ChevronDown, ChevronRight, ListFilter } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Activity, ChevronRight, ListFilter } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -107,6 +96,7 @@ function statusBadgeClass(status: number | null): string {
 }
 
 export default function LogApiPage() {
+  const router = useRouter();
   const [dateFrom, setDateFrom] = useState(todayStr());
   const [dateTo, setDateTo] = useState(todayStr());
   const [userId, setUserId] = useState("");
@@ -118,7 +108,6 @@ export default function LogApiPage() {
   const [data, setData] = useState<RequestLogResponse | null>(null);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [expandedId, setExpandedId] = useState<number | null>(null);
 
   const buildQuery = useCallback(
     (targetPage: number): string => {
@@ -168,7 +157,12 @@ export default function LogApiPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">Log API Server</h1>
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Log API Server</h1>
+          <p className="text-sm text-muted-foreground">
+            Klik baris untuk melihat detail lengkap: payload, response, dan metadata request.
+          </p>
+        </div>
         <Button variant="outline" onClick={() => void load(page)}>
           <ListFilter className="size-4" />
           Terapkan Filter
@@ -330,13 +324,13 @@ export default function LogApiPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[40px]"></TableHead>
               <TableHead>Waktu</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Endpoint</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Durasi</TableHead>
               <TableHead>User</TableHead>
+              <TableHead className="w-[40px]"></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -353,112 +347,51 @@ export default function LogApiPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              data.items.map((item) => {
-                const expanded = expandedId === item.id;
-                return (
-                  <Fragment key={item.id}>
-                    <TableRow
-                      className="cursor-pointer"
-                      onClick={() => setExpandedId(expanded ? null : item.id)}
-                    >
-                      <TableCell>
-                        {expanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">{fmtDateTime(item.timestamp)}</TableCell>
-                      <TableCell className="font-mono text-xs">{item.method}</TableCell>
-                      <TableCell className="max-w-[280px] truncate font-mono text-xs" title={item.path + (item.query_string ? `?${item.query_string}` : "")}>
-                        {item.path}
-                      </TableCell>
-                      <TableCell>
-                        <Badge className={statusBadgeClass(item.status_code)}>{item.status_code ?? "-"}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">{item.duration_ms != null ? `${item.duration_ms.toLocaleString("id-ID")} ms` : "-"}</TableCell>
-                      <TableCell className="whitespace-nowrap text-sm">
-                        {item.user_name ? (
-                          <span>
-                            {item.user_name}
-                            <span className="ml-1 text-xs text-muted-foreground">({item.role})</span>
-                          </span>
-                        ) : (
-                          <span className="text-muted-foreground">-</span>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                    {expanded && (
-                      <TableRow key={`${item.id}-detail`}>
-                        <TableCell colSpan={7} className="bg-muted/40 p-4">
-                          <div className="space-y-2 text-sm">
-                            <div className="grid gap-2 sm:grid-cols-3">
-                              <div><span className="text-muted-foreground">ID:</span> {item.id}</div>
-                              <div><span className="text-muted-foreground">Role:</span> {item.role ?? "-"}</div>
-                              <div><span className="text-muted-foreground">User ID:</span> {item.user_id ?? "-"}</div>
-                              <div><span className="text-muted-foreground">IP:</span> {item.remote_addr || "-"}</div>
-                              <div><span className="text-muted-foreground">Request:</span> {item.req_bytes != null ? `${item.req_bytes.toLocaleString("id-ID")} B` : "-"}</div>
-                              <div><span className="text-muted-foreground">Response:</span> {item.res_bytes != null ? `${item.res_bytes.toLocaleString("id-ID")} B` : "-"}</div>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">Path lengkap:</span>{" "}
-                              <span className="font-mono text-xs">{item.path}{item.query_string ? `?${item.query_string}` : ""}</span>
-                            </div>
-                            <div>
-                              <span className="text-muted-foreground">User-Agent:</span>{" "}
-                              <span className="font-mono text-xs">{item.user_agent || "-"}</span>
-                            </div>
-                            {item.error_note && (
-                              <div>
-                                <span className="text-muted-foreground">Body error:</span>
-                                <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-xs">{item.error_note}</pre>
-                              </div>
-                            )}
-                            {(item.request_payload || item.response_payload) && (
-                              <div className="space-y-2">
-                                {item.request_payload && (
-                                  <div>
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-muted-foreground">
-                                        Request Payload{item.request_payload.includes(TRUNCATION_MARKER) ? " (Terpotong)" : ""}:
-                                      </span>
-                                      <button type="button" className="text-xs underline" onClick={() => navigator.clipboard.writeText(item.request_payload ?? "")}>Copy</button>
-                                    </div>
-                                    <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-xs">{prettyBody(item.request_payload)}</pre>
-                                  </div>
-                                )}
-                                {item.response_payload && (
-                                  <div>
-                                    <div className="flex items-center justify-between gap-2">
-                                      <span className="text-muted-foreground">
-                                        Response{item.response_payload.includes(TRUNCATION_MARKER) ? " (Terpotong)" : ""}:
-                                      </span>
-                                      <button type="button" className="text-xs underline" onClick={() => navigator.clipboard.writeText(item.response_payload ?? "")}>Copy</button>
-                                    </div>
-                                    <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-xs">{prettyBody(item.response_payload)}</pre>
-                                  </div>
-                                )}
-                                <p className="text-[10px] text-muted-foreground">Field sensitif (password/token) otomatis disamarkan.</p>
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
+              data.items.map((item) => (
+                <TableRow
+                  key={item.id}
+                  className="cursor-pointer"
+                  onClick={() => router.push(`/log-api/${item.id}`)}
+                >
+                  <TableCell className="whitespace-nowrap">{fmtDateTime(item.timestamp)}</TableCell>
+                  <TableCell className="font-mono text-xs">{item.method}</TableCell>
+                  <TableCell className="max-w-[280px] truncate font-mono text-xs" title={item.path + (item.query_string ? `?${item.query_string}` : "")}>
+                    {item.path}
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={statusBadgeClass(item.status_code)}>{item.status_code ?? "-"}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right">{item.duration_ms != null ? `${item.duration_ms.toLocaleString("id-ID")} ms` : "-"}</TableCell>
+                  <TableCell className="whitespace-nowrap text-sm">
+                    {item.user_name ? (
+                      <span>
+                        {item.user_name}
+                        <span className="ml-1 text-xs text-muted-foreground">({item.role})</span>
+                      </span>
+                    ) : (
+                      <span className="text-muted-foreground">-</span>
                     )}
-                  </Fragment>
-                );
-              })
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    <ChevronRight className="size-4" />
+                  </TableCell>
+                </TableRow>
+              ))
             )}
           </TableBody>
         </Table>
       </div>
 
-      {/* Pagination */}
+      {/* Paginasi */}
       <div className="flex items-center justify-between">
-        <div className="text-sm text-muted-foreground">
-          Halaman {page} dari {totalPages} — total {data ? data.total.toLocaleString("id-ID") : 0} baris
-        </div>
+        <p className="text-sm text-muted-foreground">
+          {data ? `${data.total.toLocaleString("id-ID")} log` : "-"} · Halaman {page} dari {totalPages}
+        </p>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => void load(page - 1)}>
+          <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>
             Sebelumnya
           </Button>
-          <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={() => void load(page + 1)}>
+          <Button variant="outline" size="sm" disabled={page >= totalPages || loading} onClick={() => void load(page + 1)}>
             Berikutnya
           </Button>
         </div>
