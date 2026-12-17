@@ -5,7 +5,12 @@ export function middleware(request: NextRequest) {
 
   // Allow login page and API routes through
   if (pathname.startsWith("/login") || pathname.startsWith("/api")) {
-    return NextResponse.next();
+    const res = NextResponse.next();
+    // Halaman HTML tidak boleh di-cache browser (mencegah UI lama setelah deploy)
+    if (pathname.startsWith("/login")) {
+      res.headers.set("Cache-Control", "no-store");
+    }
+    return res;
   }
 
   // Allow static assets
@@ -23,10 +28,14 @@ export function middleware(request: NextRequest) {
   if (!token) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectRes = NextResponse.redirect(loginUrl);
+    redirectRes.headers.set("Cache-Control", "no-store");
+    return redirectRes;
   }
 
-  return NextResponse.next();
+  const res = NextResponse.next();
+  res.headers.set("Cache-Control", "no-store");
+  return res;
 }
 
 export const config = {
