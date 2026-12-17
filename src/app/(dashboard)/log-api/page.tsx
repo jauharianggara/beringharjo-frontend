@@ -61,8 +61,20 @@ interface PathSummary {
 }
 
 interface UserSummary {
+  user_id: string | null;
   user_name: string;
+  role: string | null;
   cnt: number;
+}
+
+interface RequestLogUser {
+  user_id: string;
+  user_name: string;
+  role: string;
+}
+
+interface RequestLogUsersResponse {
+  items: RequestLogUser[];
 }
 
 interface SummaryResponse {
@@ -99,7 +111,8 @@ export default function LogApiPage() {
   const router = useRouter();
   const [dateFrom, setDateFrom] = useState(todayStr());
   const [dateTo, setDateTo] = useState(todayStr());
-  const [userId, setUserId] = useState("");
+  const [userId, setUserId] = useState("all");
+  const [users, setUsers] = useState<RequestLogUser[]>([]);
   const [pathFilter, setPathFilter] = useState("");
   const [statusClass, setStatusClass] = useState("all");
   const [minDuration, setMinDuration] = useState("");
@@ -110,13 +123,14 @@ export default function LogApiPage() {
   const [loading, setLoading] = useState(true);
 
   const buildQuery = useCallback(
-    (targetPage: number): string => {
+    (targetPage: number, userIdOverride?: string): string => {
+      const effectiveUserId = userIdOverride ?? userId;
       const p = new URLSearchParams();
       p.set("page", String(targetPage));
       p.set("per_page", String(PER_PAGE));
       if (dateFrom) p.set("date_from", dateFrom);
       if (dateTo) p.set("date_to", dateTo);
-      if (userId.trim()) p.set("user_id", userId.trim());
+      if (effectiveUserId !== "all") p.set("user_id", effectiveUserId);
       if (pathFilter.trim()) p.set("path", pathFilter.trim());
       if (statusClass !== "all") p.set("status_class", statusClass);
       const md = parseInt(minDuration, 10);
@@ -127,10 +141,10 @@ export default function LogApiPage() {
   );
 
   const load = useCallback(
-    async (targetPage: number) => {
+    async (targetPage: number, userIdOverride?: string) => {
       setLoading(true);
       try {
-        const qs = buildQuery(targetPage);
+        const qs = buildQuery(targetPage, userIdOverride);
         const [listRes, sumRes] = await Promise.all([
           apiGet<RequestLogResponse>(`/api/admin/request-log?${qs}`),
           apiGet<SummaryResponse>(`/api/admin/request-log/summary?${qs}`),
@@ -149,6 +163,9 @@ export default function LogApiPage() {
 
   useEffect(() => {
     void load(1);
+    void apiGet<RequestLogUsersResponse>("/api/admin/request-log/users")
+      .then((res) => setUsers(res.items))
+      .catch(() => setUsers([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -181,8 +198,21 @@ export default function LogApiPage() {
             <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-[150px]" />
           </div>
           <div className="space-y-1">
-            <label className="text-xs text-muted-foreground">User ID</label>
-            <Input placeholder="mis. 10037" value={userId} onChange={(e) => setUserId(e.target.value)} className="w-[120px]" />
+            <label className="text-xs text-muted-foreground">User</label>
+            <Select value={userId} onValueChange={(v) => setUserId(v ?? "all")}>
+              <SelectTrigger className="w-[220px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua user</SelectItem>
+                <SelectItem value="none">(tanpa user)</SelectItem>
+                {users.map((u) => (
+                  <SelectItem key={u.user_id} value={u.user_id}>
+                    {u.user_name} ({u.role})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground">Endpoint mengandung</label>
@@ -209,7 +239,7 @@ export default function LogApiPage() {
           <Button
             variant="ghost"
             onClick={() => {
-              setUserId("");
+              setUserId("all");
               setPathFilter("");
               setStatusClass("all");
               setMinDuration("");
@@ -303,8 +333,20 @@ export default function LogApiPage() {
               </TableHeader>
               <TableBody>
                 {(summary?.top_users ?? []).map((s) => (
-                  <TableRow key={s.user_name}>
-                    <TableCell>{s.user_name}</TableCell>
+                  <TableRow
+                    key={`${s.user_id ?? "none"}-${s.user_name}`}
+                    className="cursor-pointer"
+                    title="Klik untuk memfilter log user ini"
+                    onClick={() => {
+                      const uid = s.user_id ?? "none";
+                      setUserId(uid);
+                      void load(1, uid);
+                    }}
+                  >
+                    <TableCell>
+                      {s.user_name}
+                      <span className="ml-1 text-xs text-muted-foreground">({s.role})</span>
+                    </TableCell>
                     <TableCell className="text-right">{s.cnt.toLocaleString("id-ID")}</TableCell>
                   </TableRow>
                 ))}
