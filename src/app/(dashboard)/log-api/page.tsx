@@ -1,6 +1,18 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState } from "react";
+function prettyBody(s: string): string {
+  const t = s.trim();
+  if (!t.startsWith("{") && !t.startsWith("[")) return s;
+  try {
+    return JSON.stringify(JSON.parse(t), null, 2);
+  } catch {
+    return s;
+  }
+}
+
+const TRUNCATION_MARKER = "[TRUNCATED";
+
 import { Activity, ChevronDown, ChevronRight, ListFilter } from "lucide-react";
 import { toast } from "sonner";
 
@@ -41,6 +53,8 @@ interface RequestLogItem {
   req_bytes: number | null;
   res_bytes: number | null;
   error_note: string | null;
+  request_payload: string | null;
+  response_payload: string | null;
 }
 
 interface RequestLogResponse {
@@ -394,6 +408,33 @@ export default function LogApiPage() {
                               <div>
                                 <span className="text-muted-foreground">Body error:</span>
                                 <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-xs">{item.error_note}</pre>
+                              </div>
+                            )}
+                            {(item.request_payload || item.response_payload) && (
+                              <div className="space-y-2">
+                                {item.request_payload && (
+                                  <div>
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-muted-foreground">
+                                        Request Payload{item.request_payload.includes(TRUNCATION_MARKER) ? " (Terpotong)" : ""}:
+                                      </span>
+                                      <button type="button" className="text-xs underline" onClick={() => navigator.clipboard.writeText(item.request_payload ?? "")}>Copy</button>
+                                    </div>
+                                    <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-xs">{prettyBody(item.request_payload)}</pre>
+                                  </div>
+                                )}
+                                {item.response_payload && (
+                                  <div>
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-muted-foreground">
+                                        Response{item.response_payload.includes(TRUNCATION_MARKER) ? " (Terpotong)" : ""}:
+                                      </span>
+                                      <button type="button" className="text-xs underline" onClick={() => navigator.clipboard.writeText(item.response_payload ?? "")}>Copy</button>
+                                    </div>
+                                    <pre className="mt-1 max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted p-2 font-mono text-xs">{prettyBody(item.response_payload)}</pre>
+                                  </div>
+                                )}
+                                <p className="text-[10px] text-muted-foreground">Field sensitif (password/token) otomatis disamarkan.</p>
                               </div>
                             )}
                           </div>
