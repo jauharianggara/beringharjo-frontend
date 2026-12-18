@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, ChevronRight, ListFilter } from "lucide-react";
+import { TablePagination } from "@/components/table-pagination";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -120,7 +121,7 @@ interface SummaryResponse {
   top_endpoints: EndpointSummary[];
 }
 
-const PER_PAGE = 25;
+const DEFAULT_PER_PAGE = 25;
 
 function todayStr(): string {
   const d = new Date();
@@ -171,7 +172,15 @@ export default function LogApiPage() {
   const [modules, setModules] = useState<ModuleItem[]>([]);
   const [functions, setFunctions] = useState<FunctionItem[]>([]);
 
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    return Math.max(1, Number(new URLSearchParams(window.location.search).get("page")) || 1);
+  });
+  const [perPage, setPerPage] = useState(() => {
+    if (typeof window === "undefined") return DEFAULT_PER_PAGE;
+    const v = Number(new URLSearchParams(window.location.search).get("per_page"));
+    return [DEFAULT_PER_PAGE, 50, 100].includes(v) ? v : DEFAULT_PER_PAGE;
+  });
   const [data, setData] = useState<RequestLogResponse | null>(null);
   const [summary, setSummary] = useState<SummaryResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -182,7 +191,7 @@ export default function LogApiPage() {
       const effectivePath = pathOverride ?? pathFilter;
       const p = new URLSearchParams();
       p.set("page", String(targetPage));
-      p.set("per_page", String(PER_PAGE));
+      p.set("per_page", String(perPage));
       if (dateFrom) p.set("date_from", dateFrom);
       if (dateTo) p.set("date_to", dateTo);
       if (effectiveUserId !== "all") p.set("user_id", effectiveUserId);
@@ -220,7 +229,7 @@ export default function LogApiPage() {
   );
 
   useEffect(() => {
-    void load(1);
+    void load(page);
     void apiGet<RequestLogUsersResponse>("/api/admin/request-log/users")
       .then((res) => setUsers(res.items))
       .catch(() => setUsers([]));
@@ -248,7 +257,7 @@ export default function LogApiPage() {
       .catch(() => setFunctions([]));
   }, [moduleFilter, sumberFilter]);
 
-  const totalPages = data ? Math.max(1, Math.ceil(data.total / PER_PAGE)) : 1;
+  const totalPages = data ? Math.max(1, Math.ceil(data.total / perPage)) : 1;
 
   return (
     <div className="space-y-4">
@@ -658,19 +667,28 @@ export default function LogApiPage() {
       </div>
 
       {/* Paginasi */}
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-muted-foreground">
-          {data ? `${data.total.toLocaleString("id-ID")} log` : "-"} · Halaman {page} dari {totalPages}
-        </p>
-        <div className="flex gap-2">
-          <Button variant="outline" size="sm" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>
-            Sebelumnya
-          </Button>
-          <Button variant="outline" size="sm" disabled={page >= totalPages || loading} onClick={() => void load(page + 1)}>
-            Berikutnya
-          </Button>
-        </div>
-      </div>
+      <TablePagination
+        page={page}
+        perPage={perPage}
+        total={data?.total ?? 0}
+        loading={loading}
+        perPageOptions={[DEFAULT_PER_PAGE, 50, 100]}
+        onPageChange={(p) => {
+          void load(p);
+          const u = new URLSearchParams(window.location.search);
+          u.set("page", String(p));
+          u.set("per_page", String(perPage));
+          window.history.replaceState(null, "", `/log-api?${u.toString()}`);
+        }}
+        onPerPageChange={(pp) => {
+          setPerPage(pp);
+          const u = new URLSearchParams(window.location.search);
+          u.set("per_page", String(pp));
+          u.set("page", "1");
+          window.history.replaceState(null, "", `/log-api?${u.toString()}`);
+          void load(1);
+        }}
+      />
     </div>
   );
 }
