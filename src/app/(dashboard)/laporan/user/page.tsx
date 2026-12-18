@@ -159,14 +159,14 @@ function LaporanUserContent() {
 
         <Input
           type="date"
-          value={fromDate}
+          defaultValue={fromDate}
           onChange={(e) => updateFilter("from_date", e.target.value || null)}
           className="w-[180px]"
           placeholder="Dari tanggal"
         />
         <Input
           type="date"
-          value={toDate}
+          defaultValue={toDate}
           onChange={(e) => updateFilter("to_date", e.target.value || null)}
           className="w-[180px]"
           placeholder="Sampai tanggal"
