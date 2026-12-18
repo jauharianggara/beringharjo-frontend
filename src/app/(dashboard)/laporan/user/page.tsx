@@ -66,6 +66,9 @@ function LaporanUserContent() {
   const bmtFilter = searchParams.get("bmt_id") || "";
   const fromDate = searchParams.get("from_date") || "";
   const toDate = searchParams.get("to_date") || "";
+  const today = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD zona lokal
+  const effFrom = fromDate || today;
+  const effTo = toDate || today;
 
   const [data, setData] = useState<UserReportItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -99,8 +102,8 @@ function LaporanUserContent() {
     try {
       const params = new URLSearchParams();
       if (bmtFilter) params.set("bmt_id", bmtFilter);
-      if (fromDate) params.set("from_date", fromDate);
-      if (toDate) params.set("to_date", toDate);
+      params.set("from_date", effFrom);
+      params.set("to_date", effTo);
 
       const qs = params.toString();
       const res = await apiGet<UserReportResponse>(
@@ -112,7 +115,7 @@ function LaporanUserContent() {
     } finally {
       setLoading(false);
     }
-  }, [bmtFilter, fromDate, toDate]);
+  }, [bmtFilter, effFrom, effTo]);
 
   useEffect(() => {
     fetchData();
@@ -159,14 +162,14 @@ function LaporanUserContent() {
 
         <Input
           type="date"
-          defaultValue={fromDate}
+          defaultValue={effFrom}
           onChange={(e) => updateFilter("from_date", e.target.value || null)}
           className="w-[180px]"
           placeholder="Dari tanggal"
         />
         <Input
           type="date"
-          defaultValue={toDate}
+          defaultValue={effTo}
           onChange={(e) => updateFilter("to_date", e.target.value || null)}
           className="w-[180px]"
           placeholder="Sampai tanggal"
