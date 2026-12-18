@@ -31,6 +31,7 @@ interface RequestLogItem {
   timestamp: string;
   method: string;
   path: string;
+  sumber: string;
   query_string: string | null;
   status_code: number | null;
   duration_ms: number | null;
@@ -78,9 +79,19 @@ interface RequestLogUsersResponse {
 }
 
 interface SummaryResponse {
-  counts: { total: number; c4xx: number; c5xx: number; avg_ms: number; max_ms: number };
+  counts: {
+    total: number;
+    c4xx: number;
+    c5xx: number;
+    avg_ms: number;
+    max_ms: number;
+    src_mobile: number;
+    src_admin: number;
+    src_other: number;
+  };
   top_slow: PathSummary[];
   top_users: UserSummary[];
+  methods: { method: string; cnt: number }[];
 }
 
 const PER_PAGE = 25;
@@ -107,6 +118,18 @@ function statusBadgeClass(status: number | null): string {
   return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200";
 }
 
+function sumberBadgeClass(sumber: string): string {
+  if (sumber === "mobile") return "bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200";
+  if (sumber === "admin") return "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200";
+  return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200";
+}
+
+function sumberLabel(sumber: string): string {
+  if (sumber === "mobile") return "Mobile";
+  if (sumber === "admin") return "Admin";
+  return "Lainnya";
+}
+
 export default function LogApiPage() {
   const router = useRouter();
   const [dateFrom, setDateFrom] = useState(todayStr());
@@ -116,6 +139,7 @@ export default function LogApiPage() {
   const [pathFilter, setPathFilter] = useState("");
   const [statusClass, setStatusClass] = useState("all");
   const [minDuration, setMinDuration] = useState("");
+  const [sumberFilter, setSumberFilter] = useState("all");
 
   const [page, setPage] = useState(1);
   const [data, setData] = useState<RequestLogResponse | null>(null);
@@ -133,11 +157,12 @@ export default function LogApiPage() {
       if (effectiveUserId !== "all") p.set("user_id", effectiveUserId);
       if (pathFilter.trim()) p.set("path", pathFilter.trim());
       if (statusClass !== "all") p.set("status_class", statusClass);
+      if (sumberFilter !== "all") p.set("sumber", sumberFilter);
       const md = parseInt(minDuration, 10);
       if (!isNaN(md) && md > 0) p.set("min_duration", String(md));
       return p.toString();
     },
-    [dateFrom, dateTo, userId, pathFilter, statusClass, minDuration],
+    [dateFrom, dateTo, userId, pathFilter, statusClass, minDuration, sumberFilter],
   );
 
   const load = useCallback(
@@ -233,6 +258,20 @@ export default function LogApiPage() {
             </Select>
           </div>
           <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Sumber</label>
+            <Select value={sumberFilter} onValueChange={(v) => setSumberFilter(v ?? "all")}>
+              <SelectTrigger className="w-[130px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua</SelectItem>
+                <SelectItem value="mobile">Mobile</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+                <SelectItem value="other">Lainnya</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
             <label className="text-xs text-muted-foreground">Durasi min (ms)</label>
             <Input type="number" placeholder="mis. 1000" value={minDuration} onChange={(e) => setMinDuration(e.target.value)} className="w-[130px]" />
           </div>
@@ -243,6 +282,7 @@ export default function LogApiPage() {
               setPathFilter("");
               setStatusClass("all");
               setMinDuration("");
+              setSumberFilter("all");
               setDateFrom(todayStr());
               setDateTo(todayStr());
             }}
@@ -253,7 +293,7 @@ export default function LogApiPage() {
       </Card>
 
       {/* Ringkasan */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">Total Request</CardTitle>
@@ -279,6 +319,39 @@ export default function LogApiPage() {
           <CardContent className="text-2xl font-bold">
             {summary ? `${Math.round(summary.counts.avg_ms)} ms` : "-"}
             <span className="ml-2 text-sm font-normal text-muted-foreground">/ {summary ? `${summary.counts.max_ms.toLocaleString("id-ID")} ms` : "-"}</span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground">Sumber API</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-0.5 text-sm font-medium">
+            <div>
+              Mobile <span className="font-bold">{summary ? summary.counts.src_mobile.toLocaleString("id-ID") : "-"}</span>
+            </div>
+            <div>
+              Admin <span className="font-bold">{summary ? summary.counts.src_admin.toLocaleString("id-ID") : "-"}</span>
+            </div>
+            <div>
+              Lainnya <span className="font-bold">{summary ? summary.counts.src_other.toLocaleString("id-ID") : "-"}</span>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm text-muted-foreground">Metode</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-0.5 text-sm font-medium">
+            {(summary?.methods ?? []).length === 0 ? (
+              <div className="text-muted-foreground">-</div>
+            ) : (
+              (summary?.methods ?? []).map((m) => (
+                <div key={m.method}>
+                  <span className="font-mono">{m.method}</span>{" "}
+                  <span className="font-bold">{m.cnt.toLocaleString("id-ID")}</span>
+                </div>
+              ))
+            )}
           </CardContent>
         </Card>
       </div>
@@ -369,6 +442,7 @@ export default function LogApiPage() {
               <TableHead>Waktu</TableHead>
               <TableHead>Method</TableHead>
               <TableHead>Endpoint</TableHead>
+              <TableHead>Sumber</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Durasi</TableHead>
               <TableHead>User</TableHead>
@@ -379,12 +453,12 @@ export default function LogApiPage() {
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
                 <TableRow key={i}>
-                  <TableCell colSpan={7} className="h-10 animate-pulse bg-muted/50" />
+                  <TableCell colSpan={8} className="h-10 animate-pulse bg-muted/50" />
                 </TableRow>
               ))
             ) : !data || data.items.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
                   Tidak ada log untuk filter ini
                 </TableCell>
               </TableRow>
@@ -399,6 +473,9 @@ export default function LogApiPage() {
                   <TableCell className="font-mono text-xs">{item.method}</TableCell>
                   <TableCell className="max-w-[280px] truncate font-mono text-xs" title={item.path + (item.query_string ? `?${item.query_string}` : "")}>
                     {item.path}
+                  </TableCell>
+                  <TableCell>
+                    <Badge className={sumberBadgeClass(item.sumber)}>{sumberLabel(item.sumber)}</Badge>
                   </TableCell>
                   <TableCell>
                     <Badge className={statusBadgeClass(item.status_code)}>{item.status_code ?? "-"}</Badge>
