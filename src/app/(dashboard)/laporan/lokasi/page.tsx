@@ -104,7 +104,7 @@ function LaporanLokasiContent() {
 
       const qs = params.toString();
       const res = await apiGet<LokasiReportResponse>(
-        `/api/admin/setoran-mobile/kriteria/lokasi${qs ? `?${qs}` : ""}`
+        `/api/admin/setoran-mobile/report/lokasi${qs ? `?${qs}` : ""}`
       );
       setData(res.items ?? []);
     } catch {

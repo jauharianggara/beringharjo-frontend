@@ -104,7 +104,7 @@ function LaporanUserContent() {
 
       const qs = params.toString();
       const res = await apiGet<UserReportResponse>(
-        `/api/admin/setoran-mobile/kriteria/user${qs ? `?${qs}` : ""}`
+        `/api/admin/setoran-mobile/report/user${qs ? `?${qs}` : ""}`
       );
       setData(res.items ?? []);
     } catch {
