@@ -120,7 +120,7 @@ function LaporanLokasiContent() {
 
   /* Update URL helper */
   function updateFilter(key: string, value: string | null) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = new URLSearchParams(window.location.search);
     if (value) {
       params.set(key, value);
     } else {
