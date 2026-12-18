@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { TablePagination } from "@/components/table-pagination";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plus, Search, Eye, Pencil, Trash2 } from "lucide-react";
@@ -249,37 +250,23 @@ function BmtListContent() {
 
       {/* Pagination */}
       {!loading && meta && totalPages > 0 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            Halaman {meta?.page ?? page} dari {totalPages} ({meta?.total ?? 0} data)
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => {
-                const params = new URLSearchParams(searchParams.toString());
-                params.set("page", String(page - 1));
-                router.push(`/bmt?${params.toString()}`);
-              }}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => {
-                const params = new URLSearchParams(searchParams.toString());
-                params.set("page", String(page + 1));
-                router.push(`/bmt?${params.toString()}`);
-              }}
-            >
-              Selanjutnya
-            </Button>
-          </div>
-        </div>
+        <TablePagination
+          page={page}
+          perPage={meta?.per_page ?? 20}
+          total={meta?.total ?? 0}
+          loading={loading}
+          onPageChange={(p) => {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("page", String(p));
+            router.push(`/bmt?${params.toString()}`);
+          }}
+          onPerPageChange={(pp) => {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("per_page", String(pp));
+            params.set("page", "1");
+            router.push(`/bmt?${params.toString()}`);
+          }}
+        />
       )}
 
       {/* Delete Confirmation Dialog */}

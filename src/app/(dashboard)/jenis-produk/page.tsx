@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { TablePagination } from "@/components/table-pagination";
 import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -81,8 +82,11 @@ interface BmtListResponse {
 function JenisProdukContent() {
   const [data, setData] = useState<JenisProdukItem[]>([]);
   const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [perPage] = useState(20);
+  const [page, setPage] = useState(() => {
+    if (typeof window === "undefined") return 1;
+    return Math.max(1, Number(new URLSearchParams(window.location.search).get("page")) || 1);
+  });
+  const [perPage, setPerPage] = useState(20);
   const [loading, setLoading] = useState(true);
 
   // BMT dropdown
@@ -311,29 +315,27 @@ function JenisProdukContent() {
 
       {/* Pagination */}
       {!loading && total > 0 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            Halaman {page} dari {totalPages} ({total} data)
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Selanjutnya
-            </Button>
-          </div>
-        </div>
+        <TablePagination
+          page={page}
+          perPage={perPage}
+          total={total}
+          loading={loading}
+          onPageChange={(p) => {
+            setPage(p);
+            const u = new URLSearchParams(window.location.search);
+            u.set("page", String(p));
+            u.set("per_page", String(perPage));
+            window.history.replaceState(null, "", `/jenis-produk?${u.toString()}`);
+          }}
+          onPerPageChange={(pp) => {
+            setPerPage(pp);
+            setPage(1);
+            const u = new URLSearchParams(window.location.search);
+            u.set("per_page", String(pp));
+            u.set("page", "1");
+            window.history.replaceState(null, "", `/jenis-produk?${u.toString()}`);
+          }}
+        />
       )}
 
       {/* Create / Edit Dialog */}

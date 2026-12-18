@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { TablePagination } from "@/components/table-pagination";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Plus, Search, Eye, Pencil, Trash2 } from "lucide-react";
@@ -142,7 +143,7 @@ function PetugasListContent() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, bmtFilter]);
+  }, [page, perPage, search, bmtFilter]);
 
   useEffect(() => {
     fetchData();
@@ -328,37 +329,24 @@ function PetugasListContent() {
 
       {/* Pagination */}
       {!loading && totalCount > 0 && totalPages > 0 && (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <span>
-            Halaman {currentPage} dari {totalPages} ({totalCount} data)
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => {
-                const params = new URLSearchParams(searchParams.toString());
-                params.set("page", String(page - 1));
-                router.push(`/petugas?${params.toString()}`);
-              }}
-            >
-              Sebelumnya
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => {
-                const params = new URLSearchParams(searchParams.toString());
-                params.set("page", String(page + 1));
-                router.push(`/petugas?${params.toString()}`);
-              }}
-            >
-              Selanjutnya
-            </Button>
-          </div>
-        </div>
+        <TablePagination
+          page={page}
+          perPage={perPage}
+          total={totalCount}
+          loading={loading}
+          onPageChange={(p) => {
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("page", String(p));
+            router.push(`/petugas?${params.toString()}`);
+          }}
+          onPerPageChange={(pp) => {
+            setPerPage(pp);
+            const params = new URLSearchParams(searchParams.toString());
+            params.set("per_page", String(pp));
+            params.set("page", "1");
+            router.push(`/petugas?${params.toString()}`);
+          }}
+        />
       )}
 
       {/* Delete Confirmation Dialog */}

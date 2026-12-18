@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { TablePagination } from "@/components/table-pagination";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { RefreshCw } from "lucide-react";
@@ -157,7 +158,7 @@ function DeviceRequestContent() {
   const [data, setData] = useState<DeviceRequestItem[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
-  const [perPage] = useState(20);
+  const [perPage, setPerPage] = useState(20);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
@@ -482,36 +483,25 @@ function DeviceRequestContent() {
 
         {/* Pagination */}
         {!loading && totalCount > 0 && totalPages > 0 && (
-          <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-muted-foreground">
-            <span>
-              Halaman {currentPage} dari {totalPages} ({totalCount} data)
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => {
-                  const params = new URLSearchParams(searchParams.toString());
-                  params.set("page", String(page - 1));
-                  router.push(`/device-request?${params.toString()}`);
-                }}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => {
-                  const params = new URLSearchParams(searchParams.toString());
-                  params.set("page", String(page + 1));
-                  router.push(`/device-request?${params.toString()}`);
-                }}
-              >
-                Selanjutnya
-              </Button>
-            </div>
+          <div className="border-t px-4 py-3">
+            <TablePagination
+              page={page}
+              perPage={perPage}
+              total={totalCount}
+              loading={loading}
+              onPageChange={(p) => {
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("page", String(p));
+                router.push(`/device-request?${params.toString()}`);
+              }}
+              onPerPageChange={(pp) => {
+                setPerPage(pp);
+                const params = new URLSearchParams(searchParams.toString());
+                params.set("per_page", String(pp));
+                params.set("page", "1");
+                router.push(`/device-request?${params.toString()}`);
+              }}
+            />
           </div>
         )}
       </div>
@@ -618,28 +608,14 @@ function DeviceRequestContent() {
 
         {/* Active Pagination */}
         {!activeLoading && activeTotal > 0 && activeTotalPages > 0 && (
-          <div className="flex items-center justify-between border-t px-4 py-3 text-sm text-muted-foreground">
-            <span>
-              Halaman {activePage} dari {activeTotalPages} ({activeTotal} data)
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={activePage <= 1}
-                onClick={() => setActivePage((p) => p - 1)}
-              >
-                Sebelumnya
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={activePage >= activeTotalPages}
-                onClick={() => setActivePage((p) => p + 1)}
-              >
-                Selanjutnya
-              </Button>
-            </div>
+          <div className="border-t px-4 py-3">
+            <TablePagination
+              page={activePage}
+              perPage={activePerPage}
+              total={activeTotal}
+              loading={activeLoading}
+              onPageChange={setActivePage}
+            />
           </div>
         )}
       </div>
