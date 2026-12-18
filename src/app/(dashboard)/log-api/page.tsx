@@ -224,23 +224,29 @@ export default function LogApiPage() {
     void apiGet<RequestLogUsersResponse>("/api/admin/request-log/users")
       .then((res) => setUsers(res.items))
       .catch(() => setUsers([]));
-    void apiGet<RequestLogModulesResponse>("/api/admin/request-log/modules")
-      .then((res) => setModules(res.items))
-      .catch(() => setModules([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Daftar modul mengikuti sumber yang dipilih (mobile punya modulnya sendiri, admin juga).
+  useEffect(() => {
+    const qs = sumberFilter === "all" ? "" : `?sumber=${encodeURIComponent(sumberFilter)}`;
+    void apiGet<RequestLogModulesResponse>(`/api/admin/request-log/modules${qs}`)
+      .then((res) => setModules(res.items))
+      .catch(() => setModules([]));
+  }, [sumberFilter]);
+
+  // Daftar fungsi mengikuti modul + sumber yang dipilih.
   useEffect(() => {
     if (moduleFilter === "all") {
       setFunctions([]);
       return;
     }
-    void apiGet<RequestLogFunctionsResponse>(
-      `/api/admin/request-log/functions?module=${encodeURIComponent(moduleFilter)}`,
-    )
+    const p = new URLSearchParams({ module: moduleFilter });
+    if (sumberFilter !== "all") p.set("sumber", sumberFilter);
+    void apiGet<RequestLogFunctionsResponse>(`/api/admin/request-log/functions?${p.toString()}`)
       .then((res) => setFunctions(res.items))
       .catch(() => setFunctions([]));
-  }, [moduleFilter]);
+  }, [moduleFilter, sumberFilter]);
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PER_PAGE)) : 1;
 
@@ -307,7 +313,14 @@ export default function LogApiPage() {
           </div>
           <div className="space-y-1">
             <label className="text-xs text-muted-foreground">Sumber</label>
-            <Select value={sumberFilter} onValueChange={(v) => setSumberFilter(v ?? "all")}>
+            <Select
+              value={sumberFilter}
+              onValueChange={(v) => {
+                setSumberFilter(v ?? "all");
+                setModuleFilter("all");
+                setFnFilter("all");
+              }}
+            >
               <SelectTrigger className="w-[130px]">
                 <SelectValue />
               </SelectTrigger>
