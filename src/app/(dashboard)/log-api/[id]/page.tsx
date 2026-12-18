@@ -16,6 +16,7 @@ interface RequestLogItem {
   timestamp: string;
   method: string;
   path: string;
+  sumber: string;
   query_string: string | null;
   status_code: number | null;
   duration_ms: number | null;
@@ -56,6 +57,18 @@ function statusBadgeClass(status: number | null): string {
   if (status >= 400) return "bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200";
   if (status >= 200 && status < 300) return "bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200";
   return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200";
+}
+
+function sumberBadgeClass(sumber: string): string {
+  if (sumber === "mobile") return "bg-sky-100 text-sky-800 dark:bg-sky-900 dark:text-sky-200";
+  if (sumber === "admin") return "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-violet-200";
+  return "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200";
+}
+
+function sumberLabel(sumber: string): string {
+  if (sumber === "mobile") return "Mobile";
+  if (sumber === "admin") return "Admin";
+  return "Lainnya";
 }
 
 function fmtBytes(n: number | null): string {
@@ -192,6 +205,7 @@ export default function LogApiDetailPage() {
         <Badge variant="outline" className="font-mono text-xs">
           {item.method}
         </Badge>
+        <Badge className={sumberBadgeClass(item.sumber)}>{sumberLabel(item.sumber)}</Badge>
         <h1 className="min-w-0 break-all font-mono text-lg font-semibold">{fullUrl}</h1>
         <Badge className={statusBadgeClass(item.status_code)}>{item.status_code ?? "-"}</Badge>
         <span className="text-sm text-muted-foreground">
