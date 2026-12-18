@@ -87,6 +87,22 @@ interface RequestLogUsersResponse {
   items: RequestLogUser[];
 }
 
+interface ModuleItem {
+  module: string;
+}
+
+interface FunctionItem {
+  fn_name: string;
+}
+
+interface RequestLogModulesResponse {
+  items: ModuleItem[];
+}
+
+interface RequestLogFunctionsResponse {
+  items: FunctionItem[];
+}
+
 interface SummaryResponse {
   counts: {
     total: number;
@@ -150,6 +166,10 @@ export default function LogApiPage() {
   const [statusClass, setStatusClass] = useState("all");
   const [minDuration, setMinDuration] = useState("");
   const [sumberFilter, setSumberFilter] = useState("all");
+  const [moduleFilter, setModuleFilter] = useState("all");
+  const [fnFilter, setFnFilter] = useState("all");
+  const [modules, setModules] = useState<ModuleItem[]>([]);
+  const [functions, setFunctions] = useState<FunctionItem[]>([]);
 
   const [page, setPage] = useState(1);
   const [data, setData] = useState<RequestLogResponse | null>(null);
@@ -169,11 +189,13 @@ export default function LogApiPage() {
       if (effectivePath.trim()) p.set("path", effectivePath.trim());
       if (statusClass !== "all") p.set("status_class", statusClass);
       if (sumberFilter !== "all") p.set("sumber", sumberFilter);
+      if (moduleFilter !== "all") p.set("module", moduleFilter);
+      if (fnFilter !== "all") p.set("fn_name", fnFilter);
       const md = parseInt(minDuration, 10);
       if (!isNaN(md) && md > 0) p.set("min_duration", String(md));
       return p.toString();
     },
-    [dateFrom, dateTo, userId, pathFilter, statusClass, minDuration, sumberFilter],
+    [dateFrom, dateTo, userId, pathFilter, statusClass, minDuration, sumberFilter, moduleFilter, fnFilter],
   );
 
   const load = useCallback(
@@ -202,8 +224,23 @@ export default function LogApiPage() {
     void apiGet<RequestLogUsersResponse>("/api/admin/request-log/users")
       .then((res) => setUsers(res.items))
       .catch(() => setUsers([]));
+    void apiGet<RequestLogModulesResponse>("/api/admin/request-log/modules")
+      .then((res) => setModules(res.items))
+      .catch(() => setModules([]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    if (moduleFilter === "all") {
+      setFunctions([]);
+      return;
+    }
+    void apiGet<RequestLogFunctionsResponse>(
+      `/api/admin/request-log/functions?module=${encodeURIComponent(moduleFilter)}`,
+    )
+      .then((res) => setFunctions(res.items))
+      .catch(() => setFunctions([]));
+  }, [moduleFilter]);
 
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PER_PAGE)) : 1;
 
@@ -283,6 +320,48 @@ export default function LogApiPage() {
             </Select>
           </div>
           <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Modul</label>
+            <Select
+              value={moduleFilter}
+              onValueChange={(v) => {
+                setModuleFilter(v ?? "all");
+                setFnFilter("all");
+              }}
+            >
+              <SelectTrigger className="w-[160px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua modul</SelectItem>
+                {modules.map((m) => (
+                  <SelectItem key={m.module} value={m.module}>
+                    {m.module === "-" ? "(lainnya)" : m.module}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-xs text-muted-foreground">Fungsi</label>
+            <Select
+              value={fnFilter}
+              onValueChange={(v) => setFnFilter(v ?? "all")}
+              disabled={moduleFilter === "all"}
+            >
+              <SelectTrigger className="w-[170px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua fungsi</SelectItem>
+                {functions.map((f) => (
+                  <SelectItem key={f.fn_name} value={f.fn_name}>
+                    {f.fn_name === "-" ? "(tanpa fungsi)" : f.fn_name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1">
             <label className="text-xs text-muted-foreground">Durasi min (ms)</label>
             <Input type="number" placeholder="mis. 1000" value={minDuration} onChange={(e) => setMinDuration(e.target.value)} className="w-[130px]" />
           </div>
@@ -294,6 +373,8 @@ export default function LogApiPage() {
               setStatusClass("all");
               setMinDuration("");
               setSumberFilter("all");
+              setModuleFilter("all");
+              setFnFilter("all");
               setDateFrom(todayStr());
               setDateTo(todayStr());
             }}
