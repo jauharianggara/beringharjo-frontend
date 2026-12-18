@@ -61,6 +61,15 @@ interface PathSummary {
   cnt: number;
 }
 
+interface EndpointSummary {
+  sumber: string;
+  module: string;
+  fn_name: string;
+  method: string;
+  cnt: number;
+  avg_ms: number;
+}
+
 interface UserSummary {
   user_id: string | null;
   user_name: string;
@@ -92,6 +101,7 @@ interface SummaryResponse {
   top_slow: PathSummary[];
   top_users: UserSummary[];
   methods: { method: string; cnt: number }[];
+  top_endpoints: EndpointSummary[];
 }
 
 const PER_PAGE = 25;
@@ -147,15 +157,16 @@ export default function LogApiPage() {
   const [loading, setLoading] = useState(true);
 
   const buildQuery = useCallback(
-    (targetPage: number, userIdOverride?: string): string => {
+    (targetPage: number, userIdOverride?: string, pathOverride?: string): string => {
       const effectiveUserId = userIdOverride ?? userId;
+      const effectivePath = pathOverride ?? pathFilter;
       const p = new URLSearchParams();
       p.set("page", String(targetPage));
       p.set("per_page", String(PER_PAGE));
       if (dateFrom) p.set("date_from", dateFrom);
       if (dateTo) p.set("date_to", dateTo);
       if (effectiveUserId !== "all") p.set("user_id", effectiveUserId);
-      if (pathFilter.trim()) p.set("path", pathFilter.trim());
+      if (effectivePath.trim()) p.set("path", effectivePath.trim());
       if (statusClass !== "all") p.set("status_class", statusClass);
       if (sumberFilter !== "all") p.set("sumber", sumberFilter);
       const md = parseInt(minDuration, 10);
@@ -166,10 +177,10 @@ export default function LogApiPage() {
   );
 
   const load = useCallback(
-    async (targetPage: number, userIdOverride?: string) => {
+    async (targetPage: number, userIdOverride?: string, pathOverride?: string) => {
       setLoading(true);
       try {
-        const qs = buildQuery(targetPage, userIdOverride);
+        const qs = buildQuery(targetPage, userIdOverride, pathOverride);
         const [listRes, sumRes] = await Promise.all([
           apiGet<RequestLogResponse>(`/api/admin/request-log?${qs}`),
           apiGet<SummaryResponse>(`/api/admin/request-log/summary?${qs}`),
@@ -433,6 +444,57 @@ export default function LogApiPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Endpoint per modul */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">Endpoint per Modul (12 teratas)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Sumber</TableHead>
+                <TableHead>Modul</TableHead>
+                <TableHead>Fungsi</TableHead>
+                <TableHead>Method</TableHead>
+                <TableHead className="text-right">Jumlah</TableHead>
+                <TableHead className="text-right">Rata-rata</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {(summary?.top_endpoints ?? []).map((e, i) => {
+                const pathLike = e.fn_name && e.fn_name !== "-" ? `${e.module}/${e.fn_name}` : e.module;
+                return (
+                  <TableRow
+                    key={`${e.sumber}-${e.module}-${e.fn_name}-${e.method}-${i}`}
+                    className="cursor-pointer"
+                    title="Klik untuk memfilter log endpoint ini"
+                    onClick={() => {
+                      setPathFilter(pathLike);
+                      void load(1, undefined, pathLike);
+                    }}
+                  >
+                    <TableCell>
+                      <Badge className={sumberBadgeClass(e.sumber)}>{sumberLabel(e.sumber)}</Badge>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs">{e.module}</TableCell>
+                    <TableCell className="font-mono text-xs">{e.fn_name}</TableCell>
+                    <TableCell className="font-mono text-xs">{e.method}</TableCell>
+                    <TableCell className="text-right">{e.cnt.toLocaleString("id-ID")}</TableCell>
+                    <TableCell className="text-right">{Math.round(e.avg_ms)} ms</TableCell>
+                  </TableRow>
+                );
+              })}
+              {(!summary || summary.top_endpoints.length === 0) && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center text-muted-foreground">Tidak ada data</TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* Tabel utama */}
       <div className="rounded-lg border">
